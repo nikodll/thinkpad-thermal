@@ -8,6 +8,8 @@
 
 This is a fork of [fmujakitz/thinkpad-thermal](https://github.com/fmujakitz/thinkpad-thermal), the extension written and designed by Faris Mujakic. Every feature here is the original author's work.
 
+GNOME Shell does not load an extension that does not declare the running Shell version. Distributions such as Fedora ship a new GNOME every six months, and on each upgrade the extension is marked **OUT OF DATE** and disappears from the panel until its metadata is updated. This fork exists to close that gap: it follows new GNOME Shell releases and makes the extension work on them as soon as they reach a distribution. Changes are kept minimal, so they can be offered back upstream.
+
 ### Donations
 
 **Every donation link in this repository goes to the original author, Faris Mujakic, not to the maintainer of this fork.** That covers:
@@ -17,8 +19,6 @@ This is a fork of [fmujakitz/thinkpad-thermal](https://github.com/fmujakitz/thin
 - the **Donate** button the GNOME Extensions app shows for this extension (set in `donations` in `resources/metadata.json`).
 
 If you find the extension useful, that is the place to support it.
-
-GNOME Shell does not load an extension that does not declare the running Shell version. Distributions such as Fedora ship a new GNOME every six months, and on each upgrade the extension is marked **OUT OF DATE** and disappears from the panel until its metadata is updated. This fork exists to close that gap: it follows new GNOME Shell releases and makes the extension work on them as soon as they reach a distribution. Changes are kept minimal, so they can be offered back upstream.
 
 ### Compatibility
 
