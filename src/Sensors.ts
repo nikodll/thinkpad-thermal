@@ -20,6 +20,7 @@ export default class SensorsUtil extends ConsoleUtil {
   private static NOTIFY = ['cpu', 'hdd', 'fan', 'other']
   private static IS = {
     INPUT: /_input$/,
+    TEMP_INPUT: /^temp\d*_input$/,
     FANS: /^fan/i,
     CPU: /^coretemp/i,
     DRIVETEMP: /^drivetemp/i,
@@ -32,6 +33,7 @@ export default class SensorsUtil extends ConsoleUtil {
   private _lscpu: LscpuUtil
   private _lsblk: LsblkUtil
   private data: object = {}
+  private temperatureChips = new Set<string>()
   private config: ThinkPadThermal.Config
 
   constructor(config?: ThinkPadThermal.Config) {
@@ -43,22 +45,58 @@ export default class SensorsUtil extends ConsoleUtil {
     this.update(config)
   }
 
-  private parse(str: string | object) {
-    const obj = typeof str === 'string' ? JSON.parse(str) : str
+  // Sets the readings and the temperature-chip list together, in one synchronous step, so two
+  // overlapping updates (there are two at startup) never pair one output's readings with the
+  // other output's chip list.
+  private load(output: string) {
+    const json = JSON.parse(output)
+    this.temperatureChips = SensorsUtil.findTemperatureChips(json)
+    this.data = this.parse(json)
+  }
+
+  // Reduces `sensors -j` output (chip > feature > subfeature) to readings: a feature becomes
+  // its *_input value, and a chip or feature with a single reading becomes that reading.
+  // lm-sensors leaves out a subfeature it cannot read (e.g. the Wi-Fi sensor while the radio
+  // is off), so a feature without *_input has no reading, even if its limits remain: it is
+  // dropped (undefined) rather than shown as `{}` or as one of its limits.
+  private parse(obj: object, nested = false) {
+    if (typeof obj !== 'object' || obj === null) return undefined
+
     const keys = Object.keys(obj)
 
-    if (keys.length === 0) return obj
+    if (keys.some((k) => typeof obj[k] === 'number')) {
+      const input = keys.find((k) => SensorsUtil.IS.INPUT.test(k))
+      return input === undefined ? undefined : obj[input]
+    }
 
-    if (keys.length === 1)
-      return this.parse(Object.values(obj)[0] as string | object)
-
-    const input = keys.find((k) => SensorsUtil.IS.INPUT.test(k))
-    if (input) return this.parse(obj[input])
-
-    return keys.reduce((acc, key) => {
-      acc[key] = this.parse(obj[key])
+    const readings = keys.reduce((acc, key) => {
+      const value = this.parse(obj[key], true)
+      if (value !== undefined) acc[key] = value
       return acc
     }, {})
+
+    if (!nested) return readings
+
+    const left = Object.keys(readings)
+    if (left.length === 0) return undefined
+    return left.length === 1 ? readings[left[0] as string] : readings
+  }
+
+  // Chips whose readings are all temperatures (temp*_input). The Thermal group shows only
+  // these: a chip such as acpi_fan (fan*_input) or a voltage chip (in*_input) is no thermometer.
+  private static findTemperatureChips(json: object) {
+    const chips = new Set<string>()
+    for (const [chip, features] of Object.entries(json)) {
+      const inputs = Object.values(features as object).flatMap((f) =>
+        Object.keys(f as object).filter((k) => SensorsUtil.IS.INPUT.test(k))
+      )
+      if (
+        inputs.length > 0 &&
+        inputs.every((k) => SensorsUtil.IS.TEMP_INPUT.test(k))
+      )
+        chips.add(chip)
+    }
+    return chips
   }
 
   async update(config?: ThinkPadThermal.Config) {
@@ -68,7 +106,7 @@ export default class SensorsUtil extends ConsoleUtil {
     }
 
     try {
-      this.data = await super.execute(this.parse.bind(this))
+      await super.execute(this.load.bind(this))
       const obj = SensorsUtil.NOTIFY.reduce((acc, key) => {
         acc[key] = this[key]
         return acc
@@ -157,6 +195,7 @@ export default class SensorsUtil extends ConsoleUtil {
   get other() {
     return this.select(
       (k) =>
+        this.temperatureChips.has(k) &&
         Object.keys(SensorsUtil.IS).every(
           (check) => !SensorsUtil.IS[check].test(k)
         ),

@@ -328,9 +328,16 @@ export class Groups extends PopupMenuSection {
     this.element(key).destroy()
   }
 
+  // A diff inside one group (a core that appears, changes or can no longer be read) belongs
+  // to that group: only a diff of a whole group creates or removes one here.
   update(diffs: ThinkPadThermal.Diffs) {
-    for (const { type, path, value } of diffs) {
-      this[type](path, value as never)
+    for (const diff of diffs) {
+      const [key, ...rest] = diff.path
+      if (rest.length > 0) {
+        this.element(key as string)?.update([{ ...diff, path: rest }])
+        continue
+      }
+      this[diff.type](diff.path, diff.value as never)
     }
   }
 }

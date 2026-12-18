@@ -39,10 +39,12 @@ If you find the extension useful, that is the place to support it.
 
 - **GNOME 51:** declared in `shell-version`. No code changes were needed: the Shell APIs the extension uses are unchanged in 51.
 - **`run-nested-shell.sh`:** newer GNOME Shell releases replaced `--nested` with `--devkit`, so the script now uses whichever flag the installed Shell has.
+- **Unreadable sensors:** lm-sensors leaves out a reading it cannot take, for example the Wi-Fi temperature while the radio is off. The popup showed such a sensor as `[object Object] °C`, or as `NaN °C` for a disk, and a sensor left with only one of its limits could show that limit as its temperature. A sensor without a reading is now left out, a CPU core included, and it reappears once it can be read again.
+- ***Thermal* group:** it now lists only chips whose readings are temperatures. Fan and voltage chips used to appear there in °C. One of them is `acpi_fan`: on the test machine it stayed at 0 while the fans ran at about 3,700 RPM, so it is not shown at all. *Cooling* keeps showing the ThinkPad's own fan readings.
 
 ### Known issues
 
-- On newer kernels, the popup's *Thermal* group can show `[object Object] °C` for the Wi-Fi chip (`iwlwifi`) when its temperature cannot be read, and `0 °C` for the `acpi_fan` chip, which reports a fan rather than a temperature.
+- The *Thermal* group assumes one reading per chip. A chip with several temperatures still shows `[object Object] °C`, and a chip that mixes a temperature with another kind of reading is left out.
 
 ### Installing from this fork
 

@@ -37,7 +37,7 @@ npx biome format --write src/
 Owns a `GLib.timeout_add_seconds` interval that periodically calls `.update()` on three data utilities:
 
 - **`IbmAcpi.ts`** — reads `/proc/acpi/ibm/thermal` + `/proc/acpi/ibm/fan`; exposes GObject properties (`cpu`, `gpu`, `speed`, `status`, `level`); handles fan level control via `pkexec`
-- **`Sensors.ts`** — spawns `sensors -A -j`; uses `LscpuUtil` and `LsblkUtil` to resolve sensor keys to human-readable names
+- **`Sensors.ts`** — spawns `sensors -A -j`; uses `LscpuUtil` and `LsblkUtil` to resolve sensor keys to human-readable names. What a row may show is decided here and nowhere else: a reading is a feature's `*_input` (`parse`; a sensor without one is left out), and the Thermal group takes only chips whose inputs are all `temp*_input` (`findTemperatureChips`)
 - **`Dmi.ts`** — reads `/sys/devices/virtual/dmi/id/` for device metadata (BIOS version, product name, etc.)
 
 All three extend **`ConsoleUtil`** (`src/Console.ts`), which extends `GObject.Object` and wraps `Gio.Subprocess` for async process execution.
